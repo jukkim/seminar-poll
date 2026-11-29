@@ -28,6 +28,11 @@ main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
 .prev{height:6px;background:var(--ochre);opacity:.55;margin-top:2px;border-radius:3px;width:0}
 .legend{font-size:13px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:6px;background:var(--ochre);opacity:.55;vertical-align:middle;margin-right:4px}
+.ansbtn{margin-top:10px;padding:8px 14px;border:0;border-radius:6px;background:var(--navy);color:#fff;font-size:15px;font-family:inherit;cursor:pointer}
+.ans{display:none;margin-top:10px;padding:10px 12px;background:#fff;border-left:4px solid var(--navy);border-radius:4px;font-size:15px}
+.ans.show{display:block}
+.ans b{color:var(--navy)}
+.correct .lab span:after{content:" ✓ 정답";color:#1E7B3A;font-weight:bold}
 .err{color:#B01E1E;font-size:14px}
 footer{max-width:980px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
 @media (min-width:700px){header h1{font-size:28px}.card h2{font-size:22px}.q{font-size:18px}}
@@ -40,7 +45,7 @@ footer{max-width:980px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font
 </header>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer>응답은 이름 없이 집계됩니다. 20초마다 자동으로 새로 고칩니다. 구글 반영이 몇 분 늦을 수 있습니다.</footer>
+<footer>정답은 각 질문의 "정답 보기"를 눌러야 보입니다. 응답은 이름 없이 집계됩니다. 20초마다 자동으로 새로 고칩니다. 구글 반영이 몇 분 늦을 수 있습니다.</footer>
 <script>
 // 응답 시트(웹에 게시) → CSV → 막대. 구글 설문 결과 화면을 거치지 않아 브라우저 버전 검사가 없다.
 // 옛 휴대폰 내장 브라우저도 돌도록 ES5 + XMLHttpRequest 만 쓴다.
@@ -48,25 +53,28 @@ var BASE = "https://docs.google.com/spreadsheets/d/e/";
 var POLLS = [
   {id:"pre", tag:"사전 질문", q:"탄소를 줄이려면 가장 먼저 무엇에 돈을 쓰겠는가?",
    pub:"2PACX-1vRnIlZXepedQV5GpAJPhW476620UFPynArT9r8pUHRaaeT-XSGzC5w1anAxKU4dfWZ_VPg5ghWXtLjr",
-   opts:["ⓐ 태양광","ⓑ 고효율 설비 (히트펌프 등)","ⓒ 외피 단열·창호","ⓓ BEMS·AI 제어","ⓔ 계측과 진단"]},
+   opts:["ⓐ 태양광","ⓑ 고효율 설비 (히트펌프 등)","ⓒ 외피 단열·창호","ⓓ BEMS·AI 제어","ⓔ 계측과 진단"],
+   note:"의견을 묻는 질문이라 정답은 없습니다. 강의의 절감 순서(부하 저감 → 설비 효율 → 운영 → 재생에너지)로는 외피 단열·창호가 먼저입니다."},
   {id:"p1", tag:"투표 ①", q:"냉방 설정온도를 1 ℃ 올리면 중형 사무소의 연간 에너지는 얼마나 줄까?",
    pub:"2PACX-1vR0T1l2ZlULqH9qGBRKsgKAyxEkrTANWSZithrfsOh9Ptv-bwUtmFm2p6emeux_GRSFqWZW6K_D5J95",
-   opts:["ⓐ 10% 이상","ⓑ 5~10%","ⓒ 1~5%","ⓓ 1% 미만"]},
+   opts:["ⓐ 10% 이상","ⓑ 5~10%","ⓒ 1~5%","ⓓ 1% 미만"], ans:"ⓓ 1% 미만",
+   note:"냉방 에너지만 보면 수 % 줄지만, 냉방이 연간 사용량에서 차지하는 비중이 작아 건물 전체로는 1% 미만입니다."},
   {id:"p2", tag:"투표 ②", q:"2080년(SSP5-8.5) 서울 사무소의 연간 에너지는?",
    pub:"2PACX-1vQQHqLJuoZLK-QK0TGHwhAsa2mGiKvV8QuDl4zv5NfG5MZAgjtvxgqBnGLH4G1ZUgN776v9yl1AXX4k",
-   opts:["ⓐ +30% 이상","ⓑ +10~30%","ⓒ +10% 미만","ⓓ 감소"]},
+   opts:["ⓐ +30% 이상","ⓑ +10~30%","ⓒ +10% 미만","ⓓ 감소"], ans:"ⓒ +10% 미만",
+   note:"냉방은 +50~83% 늘지만 난방이 −62~78% 줄어 연간은 +4.6~7.5%입니다. 대신 여름 최대 전력은 오릅니다."},
   {id:"p3", tag:"투표 ③", q:"CO₂ 수요제어 환기, 어느 건물에서 가장 크게 줄까?",
    pub:"2PACX-1vTt9uuCXt4Ung4fxMI1_5IlFOqm6aA5g0tZawrN_zhVKA5sx9QcGIvyiwfrAxQmDpplZ_K9x6Zhfgbh",
-   opts:["ⓐ 창고","ⓑ 대형 사무소","ⓒ 중·고등학교","ⓓ 호텔"]},
+   opts:["ⓐ 창고","ⓑ 대형 사무소","ⓒ 중·고등학교","ⓓ 호텔"], ans:"ⓒ 중·고등학교",
+   note:"중·고등학교 25.7% 대 창고 0.6%. 재실 밀도가 높아 인원당 외기량 비중이 큰 건물에서 효과가 큽니다."},
   {id:"p4", tag:"투표 ④", q:"전국 건물의 운전 개선 가운데 절감량을 가장 많이 내는 것은?",
    pub:"2PACX-1vQLCWJPRJ4p7BBMtvr179aGavAXo5DnZ9xE4eBel8jrIZQwKWxFnAsX5Lt_YKK-Z_C-iCvyI6hHoKkD",
-   opts:["ⓐ 열회수","ⓑ 설정온도 완화","ⓒ 수요제어 환기","ⓓ 최적 기동"]},
-  {id:"p5", tag:"투표 ⑤", q:"11월 −49%, 보고서에 '절감'으로 쓸 수 있나?",
-   pub:"2PACX-1vRjFtNSN5rgq80L2JyXq-gARVIyDnxnVcOvNiNYFZVcKexPUmwbFXwMWbXYFSfdrIyS2U5V5odO1k65",
-   opts:["ⓐ 쓸 수 있다","ⓑ 쓸 수 없다","ⓒ 모르겠다"]},
+   opts:["ⓐ 열회수","ⓑ 설정온도 완화","ⓒ 수요제어 환기","ⓓ 최적 기동"], ans:"ⓑ 설정온도 완화",
+   note:"대상 건물이 많고 설치비가 낮아 전국 절감량의 67%를 차지합니다. 절감률 1위인 열회수는 설치비 때문에 뽑히지 않습니다."},
   {id:"again", tag:"다시 묻기", q:"탄소를 줄이려면 가장 먼저 무엇에 돈을 쓰겠는가?", compare:"pre",
    pub:"2PACX-1vQnoCM-HtX9le_buu83mKOm8cLWdh0nlfMut7hxfv-Sjafo6cBaQu231ZQrglV8MXMQAsfQdiuNIpLK",
-   opts:["ⓐ 태양광","ⓑ 고효율 설비 (히트펌프 등)","ⓒ 외피 단열·창호","ⓓ BEMS·AI 제어","ⓔ 계측과 진단"]}
+   opts:["ⓐ 태양광","ⓑ 고효율 설비 (히트펌프 등)","ⓒ 외피 단열·창호","ⓓ BEMS·AI 제어","ⓔ 계측과 진단"],
+   note:"사전 질문과 같은 질문입니다. 정답은 없고, 강의 전후로 답이 어떻게 바뀌었는지 봅니다."}
 ];
 var COUNTS = {};
 
@@ -108,6 +116,14 @@ function build(){
     card.appendChild(el("p","q",p.q));
     card.appendChild(el("div","n","불러오는 중…"));
     card.appendChild(el("div","bars"));
+    if(p.note){
+      var btn=el("button","ansbtn",p.ans?"정답 보기":"해설 보기"); btn.type="button";
+      var box=el("div","ans");
+      if(p.ans){box.appendChild(el("b",null,"정답: "+p.ans)); box.appendChild(el("br"));}
+      box.appendChild(document.createTextNode(p.note));
+      btn.onclick=(function(pp,bx,bt){return function(){pp.shown=!pp.shown; bx.className=pp.shown?"ans show":"ans"; bt.textContent=pp.shown?"숨기기":(pp.ans?"정답 보기":"해설 보기"); render(pp);};})(p,box,btn);
+      card.appendChild(btn); card.appendChild(box);
+    }
     main.appendChild(card);
   }
 }
@@ -123,7 +139,7 @@ function render(p){
   for(i=0;i<keys.length;i++){
     k=keys[i];
     var v=r.c[k], pct=r.total?Math.round(v*100/r.total):0;
-    var row=el("div","row"+(max>0&&v==max?" top":""));
+    var row=el("div","row"+(max>0&&v==max?" top":"")+(p.shown&&p.ans==k?" correct":""));
     var lab=el("div","lab"); lab.appendChild(el("span",null,k)); lab.appendChild(el("b",null,v+"명 · "+pct+"%"));
     var tr=el("div","track"), f=el("div","fill"); tr.appendChild(f);
     row.appendChild(lab); row.appendChild(tr);
